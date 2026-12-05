@@ -2,58 +2,191 @@
 
 **Your knowledge. Your memory. Your AI.**
 
-PAIOS is a local-first AI assistant designed to organize personal information, maintain persistent context, retrieve knowledge and provide personalized assistance through specialized AI agents.
+PAIOS is a local-first AI assistant designed to organize personal knowledge, maintain persistent memories, process documents and retrieve relevant information using Retrieval-Augmented Generation (RAG).
 
-## Problem We Solve
+The project combines Python, FastAPI, ChromaDB, SQLite, Ollama and specialized AI agents to build a personal knowledge environment.
 
-People store valuable information across documents, notes, conversations and applications. Finding that information, remembering previous context and using it effectively often requires repeated manual effort.
+> **Status:** Actively under development. This is an evolving engineering project, not yet a production-ready application.
 
-PAIOS aims to bring this information into one intelligent, searchable knowledge environment.
+## Problem Statement
 
-## Our Solution
+Personal information is scattered across PDFs, documents, notes and conversations. Finding relevant information and remembering previous context often requires repeated manual effort.
 
-PAIOS aims to:
+PAIOS aims to bring this information into one searchable knowledge environment.
 
-- Organize documents, notes and personal information.
-- Maintain persistent memories and conversation context.
-- Retrieve relevant information using semantic search and RAG.
-- Answer questions using personal knowledge and uploaded documents.
-- Provide specialized AI agents for career, learning, productivity and research.
-- Connect tools and automate repetitive workflows.
-- Provide source-grounded answers while keeping users in control of their data.
+## Key Features
 
-## Current Technology Stack
+- **Document processing:** Extract and process PDF content using Docling and PyMuPDF.
+- **Semantic search:** Retrieve relevant document chunks and memories using ChromaDB.
+- **RAG-based question answering:** Generate answers using retrieved context and a local language model.
+- **Persistent memory:** Store and retrieve personal information.
+- **Conversation persistence:** Maintain conversation history using SQLite.
+- **AI agent architecture:** Organize specialized agents and route requests through an orchestrator.
+- **MCP integration:** Provide selected knowledge and memory capabilities through MCP tools.
+- **Backend API:** Build application services using FastAPI.
 
-- Python
-- FastAPI
-- Ollama and Qwen3
-- ChromaDB
-- SQLite
-- Docling and PyMuPDF
-- Pydantic
-- MCP
+## Technology Stack
 
-## Current Development Status
+| Technology | Purpose |
+|---|---|
+| Python | Core application logic |
+| FastAPI | Backend API |
+| Ollama | Local LLM runtime |
+| Qwen3 | Language model |
+| ChromaDB | Vector storage and semantic retrieval |
+| SQLite | Conversation persistence |
+| Docling | Document extraction |
+| PyMuPDF | PDF processing |
+| Pydantic | Data validation |
+| MCP | Tool integration |
 
-PAIOS is actively under development.
+## System Architecture
 
-The current implementation includes document processing, semantic retrieval, personal memory management, conversation persistence, specialized agent architecture and MCP integration.
+The following diagram illustrates the high-level knowledge retrieval workflow.
 
-Not all planned capabilities are implemented yet.
+```mermaid
+flowchart TD
+    A[User Input] --> B[PAIOS Application]
+    B --> C[Orchestrator]
+    C --> D[Memory and Document Retrieval]
+    D --> E[ChromaDB]
+    D --> F[Retrieved Context]
+    F --> G[Ollama - Qwen3]
+    G --> H[Generated Answer]
+    H --> I[User]
 
-## Project Vision
+    J[PDF Documents] --> K[Document Processing]
+    K --> E
+    L[Personal Memories] --> E
+    M[Conversation History] --> N[SQLite]
+```
 
-Build a modular AI operating environment that connects personal knowledge, persistent memory, specialized agents and automation into one system.
+## Project Structure
+
+```text
+personal-ai-operating-system/
+│
+├── agents/
+│   ├── base_agent.py
+│   └── career_agent.py
+│
+├── api/
+│   └── main.py
+│
+├── database/
+│   └── chroma_db.py
+│
+├── mcp_server/
+│   ├── server.py
+│   ├── test_client.py
+│   └── test_memory_tools.py
+│
+├── services/
+│   ├── answer_service.py
+│   ├── chunking_services.py
+│   ├── conversation_service.py
+│   ├── document_service.py
+│   ├── memory_service.py
+│   ├── orchestrator_service.py
+│   ├── pdf_service.py
+│   ├── search_service.py
+│   ├── shared_memory_service.py
+│   └── summarization_service.py
+│
+├── main.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Python environment compatible with the project dependencies.
+- [Ollama](https://ollama.com/) installed.
+- Git.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/nanu-git/personal-ai-operating-system.git
+
+cd personal-ai-operating-system
+```
+
+### 2. Create a virtual environment
+
+```bash
+python3 -m venv .venv
+
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+
+pip install -r requirements.txt
+```
+
+### 4. Download the language model
+
+```bash
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+```
+
+Make sure Ollama is running before using the application.
+
+### 5. Start the application
+
+```bash
+python main.py
+```
 
 ## Privacy
 
-The project follows a local-first approach. Personal documents, local databases, conversation history and credentials are excluded from version control.
+PAIOS follows a local-first development approach.
+
+- Local documents and databases are excluded from Git.
+- The project uses a locally running Ollama model.
+- Personal information is intended to remain under the user's control.
+
+Review configurations and connected services before using sensitive information.
 
 ## Roadmap
 
-- Improve memory management and retrieval.
-- Strengthen evidence-grounded AI responses.
-- Expand specialized agents.
-- Integrate MCP tools and automation workflows.
-- Build a React and TypeScript dashboard.
-- Improve installation, testing and documentation.
+- [x] Document processing foundation
+- [x] Semantic retrieval with ChromaDB
+- [x] Personal memory management foundation
+- [x] Conversation persistence
+- [x] Initial agent architecture
+- [x] MCP integration foundation
+- [ ] Improve retrieval evaluation and answer grounding
+- [ ] Expand specialized agents
+- [ ] Add workflow automation
+- [ ] Build a React and TypeScript dashboard
+- [ ] Improve testing and deployment
+
+## Learning Goals
+
+This project explores:
+
+- Python backend development
+- Retrieval-Augmented Generation (RAG)
+- Vector databases and semantic search
+- Local Large Language Models
+- AI agent architecture
+- Model Context Protocol (MCP)
+- Persistent memory systems
+
+## Author
+
+**Nidhi Verma**
+
+GitHub: [@nanu-git](https://github.com/nanu-git)
+
+---
+
+*PAIOS — Turning scattered personal information into organized, searchable knowledge.*
