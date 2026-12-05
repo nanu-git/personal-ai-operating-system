@@ -1,0 +1,42 @@
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Personal data and local databases
+storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded documents and personal files
+*.pdf
+*.docx
+*.xlsx
+*.xls
+*.jpg
+*.jpeg
+*.png
+
+# macOS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
