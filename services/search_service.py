@@ -17,7 +17,6 @@ def search_collection(
     relevance_threshold=1.25,
     document_id=None
 ):
-
     # Check how many records are stored
     total_items = collection.count()
 
@@ -46,6 +45,8 @@ def search_collection(
     if not search_results["documents"]:
         return []
 
+    # Extract all required fields, including ChromaDB IDs
+    ids = search_results["ids"][0]
     documents = search_results["documents"][0]
     metadatas = search_results["metadatas"][0]
     distances = search_results["distances"][0]
@@ -61,6 +62,7 @@ def search_collection(
             continue
 
         filtered_results.append({
+            "id": ids[index],
             "document": document,
             "metadata": metadatas[index] or {},
             "distance": distance,

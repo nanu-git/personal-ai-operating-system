@@ -151,7 +151,7 @@ def generate_answer(
 
                 sources.append({
                     "source_type": "memory",
-                    "memory_id": metadata.get("memory_id"),
+                    "memory_id": result.get("id"),
                     "memory_type": metadata.get("memory_type"),
                     "category": metadata.get("category"),
                     "project_name": metadata.get("project_name"),
