@@ -3,6 +3,8 @@ import re
 
 import requests
 
+from core.config import settings
+
 # Import our unified semantic search function.
 from services.search_service import search_documents
 
@@ -16,19 +18,19 @@ def generate_local_response(prompt):
     """
 
     response = requests.post(
-        "http://localhost:11434/api/chat",
-        json={
-            "model": "qwen3:4b-instruct-2507-q4_K_M",
-            "messages": [
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            "stream": False
-        },
-        timeout=180
-    )
+    f"{settings.ollama_base_url.rstrip('/')}/api/chat",
+    json={
+        "model": settings.ollama_model,
+        "messages": [
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ],
+        "stream": False,
+    },
+    timeout=settings.answer_timeout,
+)
 
     # Raise an error if Ollama returns an unsuccessful response.
     response.raise_for_status()

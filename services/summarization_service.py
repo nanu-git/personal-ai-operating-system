@@ -4,14 +4,12 @@ import os
 
 import requests
 
+from core.config import settings
 from database.chroma_db import document_collection
 
 # ------------------------------------------
 # 1. CONFIGURATION
 # ------------------------------------------
-
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL_NAME = "qwen3:4b-instruct-2507-q4_K_M"
 
 # Process five document chunks per request
 BATCH_SIZE = 5
@@ -31,24 +29,24 @@ def ask_ollama(prompt, task_name, num_predict=1500):
 
     try:
         response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": MODEL_NAME,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                "stream": False,
-                "options": {
-                    "temperature": 0.2,
-                    "num_ctx": 8192,
-                    "num_predict": num_predict
-                }
-            },
-            timeout=300
-        )
+    f"{settings.ollama_base_url.rstrip('/')}/api/chat",
+    json={
+        "model": settings.ollama_model,
+        "messages": [
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ],
+        "stream": False,
+        "options": {
+            "temperature": 0.2,
+            "num_ctx": 8192,
+            "num_predict": num_predict,
+        },
+    },
+    timeout=settings.summarization_timeout,
+)
 
         # Raise an error if Ollama returns an unsuccessful status
         response.raise_for_status()

@@ -7,12 +7,11 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from api.dependencies import get_document_service
 from api.schemas.document import DocumentUploadResponse
+from core.config import settings
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
-
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 @router.post("/upload", response_model=DocumentUploadResponse)
@@ -36,20 +35,25 @@ def upload_document(
             while chunk := file.file.read(1024 * 1024):
                 total_size += len(chunk)
 
-                if total_size > MAX_UPLOAD_SIZE:
+                if total_size > settings.max_upload_size:
                     raise HTTPException(
                         status_code=413,
-                        detail="File exceeds the maximum upload size of 10 MB.",
+                        detail=(
+                            "File exceeds the maximum upload size of "
+                            f"{settings.max_upload_size // (1024 * 1024)} MB."
+                        ),
                     )
 
                 temp_file.write(chunk)
 
         with open(temp_path, "rb") as pdf_file:
-            if not pdf_file.read(5).startswith(b"%PDF-"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="The uploaded file is not a valid PDF.",
-                )
+            pdf_header = pdf_file.read(5)
+
+        if not pdf_header.startswith(b"%PDF-"):
+            raise HTTPException(
+                status_code=400,
+                detail="The uploaded file is not a valid PDF.",
+            )
 
         document_data = document_service(temp_path)
 
