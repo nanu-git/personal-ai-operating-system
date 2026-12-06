@@ -25,6 +25,10 @@ class Settings(BaseSettings):
 
     max_upload_size: int = Field(default=10 * 1024 * 1024, gt=0)
 
+    question_rate_limit: int = Field(default=20, gt=0)
+    upload_rate_limit: int = Field(default=5, gt=0)
+    rate_limit_window_seconds: int = Field(default=60, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

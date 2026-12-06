@@ -6,6 +6,7 @@ import tempfile
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from api.dependencies import get_document_service
+from api.rate_limiter import upload_rate_limiter
 from api.schemas.document import DocumentUploadResponse
 from core.config import settings
 
@@ -13,43 +14,72 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
+PDF_SIGNATURE = b"%PDF-"
+PDF_HEADER_CHECK_SIZE = 1024
+UPLOAD_CHUNK_SIZE = 1024 * 1024
+MAX_FILENAME_LENGTH = 255
+
 
 @router.post("/upload", response_model=DocumentUploadResponse)
 def upload_document(
     file: UploadFile = File(...),
     document_service=Depends(get_document_service),
+    _: None = Depends(upload_rate_limiter),
 ):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
+    filename = (file.filename or "").strip()
+
+    if (
+        not filename
+        or len(filename) > MAX_FILENAME_LENGTH
+        or "\x00" in filename
+        or not filename.lower().endswith(".pdf")
+    ):
         raise HTTPException(
             status_code=400,
-            detail="Only PDF files are allowed.",
+            detail="Invalid filename. Only PDF files are allowed.",
         )
 
     temp_path = None
 
     try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp_file:
-            temp_path = temp_file.name
-            total_size = 0
+        pdf_header = bytearray()
+        total_size = 0
 
-            while chunk := file.file.read(1024 * 1024):
+        with tempfile.NamedTemporaryFile(
+            delete=False,
+            suffix=".pdf",
+        ) as temp_file:
+            temp_path = temp_file.name
+
+            while chunk := file.file.read(UPLOAD_CHUNK_SIZE):
                 total_size += len(chunk)
 
                 if total_size > settings.max_upload_size:
+                    max_size_mb = (
+                        settings.max_upload_size / (1024 * 1024)
+                    )
+
                     raise HTTPException(
                         status_code=413,
                         detail=(
                             "File exceeds the maximum upload size of "
-                            f"{settings.max_upload_size // (1024 * 1024)} MB."
+                            f"{max_size_mb:g} MB."
                         ),
                     )
 
+                if len(pdf_header) < PDF_HEADER_CHECK_SIZE:
+                    remaining = PDF_HEADER_CHECK_SIZE - len(pdf_header)
+                    pdf_header.extend(chunk[:remaining])
+
                 temp_file.write(chunk)
 
-        with open(temp_path, "rb") as pdf_file:
-            pdf_header = pdf_file.read(5)
+        if total_size == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty.",
+            )
 
-        if not pdf_header.startswith(b"%PDF-"):
+        if PDF_SIGNATURE not in pdf_header:
             raise HTTPException(
                 status_code=400,
                 detail="The uploaded file is not a valid PDF.",
@@ -82,7 +112,10 @@ def upload_document(
         )
 
     finally:
-        if temp_path and os.path.exists(temp_path):
-            os.remove(temp_path)
-
-        file.file.close()
+        try:
+            if temp_path and os.path.exists(temp_path):
+                os.remove(temp_path)
+        except OSError:
+            logger.exception("Failed to remove temporary upload file")
+        finally:
+            file.file.close()
