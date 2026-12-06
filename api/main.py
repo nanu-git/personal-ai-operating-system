@@ -3,13 +3,14 @@ import os
 import shutil
 import tempfile
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from pydantic import BaseModel
 
-# Import our existing PDF processing function
-from services.document_service import process_document
 # Import our existing RAG answer-generation function
 from services.answer_service import generate_answer
 
+# Import our existing PDF processing function
+from services.document_service import process_document
 
 # Create the FastAPI application
 app = FastAPI(
@@ -100,7 +101,6 @@ def upload_document(file: UploadFile = File(...)):
         file.file.close()
 
 
-from pydantic import BaseModel
 
 
 # Define the structure of the question sent by the user

@@ -4,7 +4,6 @@ import re
 # Import both collections from ChromaDB
 from database.chroma_db import document_collection, memory_collection
 
-
 # ------------------------------------------
 # 1. SEARCH A SINGLE COLLECTION
 # ------------------------------------------

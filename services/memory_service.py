@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 # Reuse the existing ChromaDB personal memory collection.
 from database.chroma_db import memory_collection
 
-
 # ------------------------------------------
 # 1. CONFIGURATION
 # ------------------------------------------

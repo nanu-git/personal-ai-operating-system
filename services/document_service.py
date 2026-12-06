@@ -1,17 +1,17 @@
 
+import json
 import os
 import shutil
 import uuid
-import json
 
-# Import the PDF text extraction function
-from services.pdf_service import extract_text_from_pdf
+# Import the ChromaDB collection for storing document chunks
+from database.chroma_db import document_collection
 
 # Import the function that divides PDF text into smaller chunks
 from services.chunking_services import create_chunks
 
-# Import the ChromaDB collection for storing document chunks
-from database.chroma_db import document_collection
+# Import the PDF text extraction function
+from services.pdf_service import extract_text_from_pdf
 
 
 def process_document(file_path):

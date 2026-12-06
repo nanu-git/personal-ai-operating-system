@@ -1,16 +1,15 @@
 
 import json
-import requests
 import re
 
+import requests
 from mcp import Client
-
-# Import the shared conversation manager
-from services.conversation_service import conversation_manager
 
 # Import the specialized Career Agent.
 from agents.career_agent import career_agent
 
+# Import the shared conversation manager
+from services.conversation_service import conversation_manager
 
 # ------------------------------------------
 # 1. CONFIGURATION

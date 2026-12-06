@@ -2,16 +2,12 @@
 # Common memory interface used by all specialized agents.
 
 # Reuse the existing memory and knowledge services.
-from services.memory_service import (
-    save_memory as save_memory_service,
-    search_memories as search_memories_service,
-    get_memory as get_memory_service,
-    update_memory as update_memory_service,
-    delete_memory as delete_memory_service
-)
-
+from services.memory_service import delete_memory as delete_memory_service
+from services.memory_service import get_memory as get_memory_service
+from services.memory_service import save_memory as save_memory_service
+from services.memory_service import search_memories as search_memories_service
+from services.memory_service import update_memory as update_memory_service
 from services.search_service import search_documents
-
 
 # ------------------------------------------
 # 1. SEARCH ALL KNOWLEDGE

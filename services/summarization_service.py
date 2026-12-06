@@ -1,10 +1,10 @@
 
 import json
 import os
+
 import requests
 
 from database.chroma_db import document_collection
-
 
 # ------------------------------------------
 # 1. CONFIGURATION

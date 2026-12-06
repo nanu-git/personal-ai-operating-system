@@ -6,27 +6,22 @@ from mcp.server import MCPServer
 
 # Import our existing ChromaDB document collection
 from database.chroma_db import document_collection
+from services.answer_service import generate_answer
+from services.conversation_service import conversation_manager
+from services.memory_service import delete_memory as delete_memory_service
+from services.memory_service import get_memory as get_memory_service
+
+# Import the shared personal memory service
+from services.memory_service import save_memory as save_memory_service
+from services.memory_service import search_memories as search_memories_service
+from services.memory_service import update_memory as update_memory_service
 
 # Import existing search and answer services
 from services.search_service import search_documents
-from services.answer_service import generate_answer
 
 # Import the document summarization service
 # Use an alias to avoid a naming conflict with the MCP tool
-from services.summarization_service import (
-    summarize_document as summarize_document_service
-)
-
-from services.conversation_service import conversation_manager
-
-# Import the shared personal memory service
-from services.memory_service import (
-    save_memory as save_memory_service,
-    search_memories as search_memories_service,
-    get_memory as get_memory_service,
-    update_memory as update_memory_service,
-    delete_memory as delete_memory_service
-)
+from services.summarization_service import summarize_document as summarize_document_service
 
 # ------------------------------------------
 # 1. CREATE THE MCP SERVER

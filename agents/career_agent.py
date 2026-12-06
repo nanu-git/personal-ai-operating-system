@@ -3,14 +3,11 @@
 
 from agents.base_agent import BaseAgent
 
-# Import the shared memory search interface.
-from services.shared_memory_service import (
-    search_personal_memories,
-    search_memory
-)
-
 # Import the shared local LLM service.
 from services.answer_service import generate_agent_answer
+
+# Import the shared memory search interface.
+from services.shared_memory_service import search_memory, search_personal_memories
 
 
 class CareerAgent(BaseAgent):

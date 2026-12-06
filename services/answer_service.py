@@ -1,10 +1,10 @@
 
 import re
+
 import requests
 
 # Import our unified semantic search function.
 from services.search_service import search_documents
-
 
 # ------------------------------------------
 # COMMON LOCAL LLM CONNECTION
