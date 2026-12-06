@@ -1,16 +1,49 @@
+import logging
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from api.exceptions import (
+    global_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from api.middleware import RequestLoggingMiddleware
 from api.routers import documents, health, questions
 from api.schemas.document import DocumentUploadResponse
 from api.schemas.question import QuestionResponse
+from core.config import settings
+from core.logging_config import configure_logging
+
+configure_logging()
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Personal AI Operating System",
+    title=settings.app_name,
     description="A local AI assistant for personal memories, documents, and knowledge.",
-    version="2.0.0",
+    version=settings.app_version,
 )
 
+# Middleware
+app.add_middleware(RequestLoggingMiddleware)
+
+# Global exception handlers
+app.add_exception_handler(
+    StarletteHTTPException,
+    http_exception_handler,
+)
+app.add_exception_handler(
+    RequestValidationError,
+    validation_exception_handler,
+)
+app.add_exception_handler(
+    Exception,
+    global_exception_handler,
+)
+
+# Versioned API routes
 app.include_router(documents.router, prefix="/api/v1")
 app.include_router(questions.router, prefix="/api/v1")
 app.include_router(health.router, prefix="/health")
@@ -36,7 +69,7 @@ app.add_api_route(
 @app.get("/", tags=["Root"])
 def home():
     return {
-        "message": "Personal AI Memory Assistant API is running!",
+        "message": "Personal AI Operating System API is running!",
         "version": app.version,
         "docs": "/docs",
         "health": "/health/live",
