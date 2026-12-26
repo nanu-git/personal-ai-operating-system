@@ -1,0 +1,12 @@
+[
+    {
+        "expected_contains": "waiting period",
+        "question": "What is the waiting period in my health insurance policy?",
+        "sample": true
+    },
+    {
+        "expected_contains": "FastAPI",
+        "question": "Which technologies does my personal AI project use?",
+        "sample": true
+    }
+]

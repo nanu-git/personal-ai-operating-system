@@ -4,7 +4,10 @@
 # from services.chunking_services import create_chunks
 
 # # Test Docling on the actual group health insurance policy
-# pdf_path = "storage/original_files/232f3678-1443-4dc8-a7aa-e8e9b0a6b162_GROUP_HEALTH_INSURANCE_Policy_Wording_KEN_505f0ad0e0.pdf"
+import os
+import sys
+
+pdf_path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PAIOS_SAMPLE_PDF", "sample.pdf")
 
 # # Extract text from the PDF.
 # pages = extract_text_from_pdf(pdf_path)
@@ -40,7 +43,8 @@
 from services.pdf_service import extract_text_from_pdf
 
 # Path of the actual Group Health Insurance Policy
-pdf_path = "storage/original_files/232f3678-1443-4dc8-a7aa-e8e9b0a6b162_GROUP_HEALTH_INSURANCE_Policy_Wording_KEN_505f0ad0e0.pdf"
+import os, sys
+pdf_path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PAIOS_SAMPLE_PDF", "sample.pdf")
 
 # Extract text page by page
 extracted_pages = extract_text_from_pdf(pdf_path)

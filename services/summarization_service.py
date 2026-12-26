@@ -18,7 +18,7 @@ BATCH_SIZE = 5
 REDUCTION_GROUP_SIZE = 4
 
 # Store progress separately for each document
-SUMMARY_STORAGE = "storage/summaries"
+SUMMARY_STORAGE = str(settings.summaries_dir)
 
 
 # ------------------------------------------

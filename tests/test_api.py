@@ -1,4 +1,3 @@
-
 import logging
 import os
 import uuid
@@ -6,7 +5,11 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from api.dependencies import get_answer_service, get_document_service
+from api.dependencies import (
+    get_answer_service,
+    get_conversation_manager,
+    get_document_service,
+)
 from api.main import app
 from api.rate_limiter import (
     question_rate_limiter,
@@ -14,16 +17,23 @@ from api.rate_limiter import (
 )
 from api.routers import health
 from core.config import settings
+from services.conversation_service import ConversationManager
 
 
 @pytest.fixture
-def client():
-    # Start every test with clean rate-limit history.
+def test_conversation_manager(tmp_path):
+    return ConversationManager(
+        database_path=tmp_path / "conversations.db"
+    )
+
+
+@pytest.fixture
+def client(test_conversation_manager):
     question_rate_limiter.reset()
     upload_rate_limiter.reset()
 
     app.dependency_overrides[get_answer_service] = lambda: (
-        lambda question: {
+        lambda question, conversation_history=None: {
             "answer": "This is a test answer.",
             "sources": [],
         }
@@ -38,14 +48,17 @@ def client():
         }
     )
 
+    app.dependency_overrides[get_conversation_manager] = (
+        lambda: test_conversation_manager
+    )
+
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()
-
-    # Prevent request history from leaking into the next test.
     question_rate_limiter.reset()
     upload_rate_limiter.reset()
+
 
 
 def test_home(client):
@@ -197,7 +210,7 @@ def test_validation_exception_response(client):
 
 
 def test_global_exception_handler(client, caplog):
-    def failing_answer_service(question):
+    def failing_answer_service(question, conversation_history=None):
         raise RuntimeError("Simulated internal failure")
 
     app.dependency_overrides[get_answer_service] = (
@@ -368,3 +381,106 @@ def test_upload_rate_limit(client, monkeypatch):
 
     finally:
         upload_rate_limiter.reset()
+
+
+def test_question_creates_and_persists_conversation(
+    client,
+    test_conversation_manager,
+):
+    response = client.post(
+        "/api/v1/questions/ask",
+        json={"question": "What is Python?"},
+    )
+
+    assert response.status_code == 200
+
+    conversation_id = response.json()["conversation_id"]
+    assert str(uuid.UUID(conversation_id)) == conversation_id
+
+    history = test_conversation_manager.get_history(conversation_id)
+
+    assert history == [
+        {"role": "user", "content": "What is Python?"},
+        {"role": "assistant", "content": "This is a test answer."},
+    ]
+
+
+def test_question_reuses_existing_conversation(
+    client,
+    test_conversation_manager,
+):
+    first_response = client.post(
+        "/api/v1/questions/ask",
+        json={"question": "What is Python?"},
+    )
+
+    conversation_id = first_response.json()["conversation_id"]
+
+    second_response = client.post(
+        "/api/v1/questions/ask",
+        json={
+            "question": "What is FastAPI?",
+            "conversation_id": conversation_id,
+        },
+    )
+
+    assert second_response.status_code == 200
+    assert second_response.json()["conversation_id"] == conversation_id
+
+    history = test_conversation_manager.get_history(conversation_id)
+
+    assert len(history) == 4
+    assert history[0]["content"] == "What is Python?"
+    assert history[2]["content"] == "What is FastAPI?"
+
+
+def test_conversations_are_isolated(
+    client,
+    test_conversation_manager,
+):
+    first_response = client.post(
+        "/api/v1/questions/ask",
+        json={"question": "Question one"},
+    )
+
+    second_response = client.post(
+        "/api/v1/questions/ask",
+        json={"question": "Question two"},
+    )
+
+    first_id = first_response.json()["conversation_id"]
+    second_id = second_response.json()["conversation_id"]
+
+    assert first_id != second_id
+
+    first_history = test_conversation_manager.get_history(first_id)
+    second_history = test_conversation_manager.get_history(second_id)
+
+    assert len(first_history) == 2
+    assert len(second_history) == 2
+    assert first_history[0]["content"] == "Question one"
+    assert second_history[0]["content"] == "Question two"
+
+def test_failed_answer_does_not_save_messages(
+    client,
+    test_conversation_manager,
+):
+    conversation_id = str(uuid.uuid4())
+
+    def failing_answer_service(question, conversation_history=None):
+        raise RuntimeError("Ollama unavailable")
+
+    app.dependency_overrides[get_answer_service] = (
+        lambda: failing_answer_service
+    )
+
+    response = client.post(
+        "/api/v1/questions/ask",
+        json={
+            "question": "What is Python?",
+            "conversation_id": conversation_id,
+        },
+    )
+
+    assert response.status_code == 500
+    assert test_conversation_manager.get_history(conversation_id) == []

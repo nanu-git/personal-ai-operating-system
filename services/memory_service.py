@@ -16,21 +16,15 @@ VALID_MEMORY_TYPES = {
     "unclassified"
 }
 
-# Default relevance threshold for semantic search.
-DEFAULT_RELEVANCE_THRESHOLD = 1.25
+from core.config import settings
 
-# Common project names mapped to their canonical project names.
+DEFAULT_RELEVANCE_THRESHOLD = settings.relevance_threshold
+
+# Project aliases are personal configuration (PAIOS_PROJECT_ALIASES),
+# not hardcoded work-project names in the public codebase.
 PROJECT_ALIASES = {
-    "sify": "SIFY Invoice Automation",
-    "sify invoice automation": "SIFY Invoice Automation",
-
-    "kdah": "KDAH Healthcare Claims TPA Automation",
-    "tpa": "KDAH Healthcare Claims TPA Automation",
-    "tpa document extractor": "KDAH Healthcare Claims TPA Automation",
-    "kdah healthcare claims tpa automation":
-        "KDAH Healthcare Claims TPA Automation",
-
-    "personal ai operating system": "Personal AI Operating System",
+    str(alias).casefold(): canonical
+    for alias, canonical in settings.project_aliases.items()
 }
 
 
@@ -156,18 +150,13 @@ def build_search_filter(
             requested_project
         )
 
-        # Include legacy names so older memories remain searchable.
+        # Include legacy alias names so older memories stay searchable.
         project_names = [canonical_project]
+        project_names.extend(
+            alias for alias, canonical in PROJECT_ALIASES.items()
+            if canonical == canonical_project
+        )
 
-        if canonical_project == "SIFY Invoice Automation":
-            project_names.extend(["Sify", "SIFY", "sify"])
-
-        elif canonical_project == "KDAH Healthcare Claims TPA Automation":
-            project_names.extend([
-                "KDAH",
-                "TPA",
-                "TPA Document Extractor"
-            ])
 
         # Remove duplicates while preserving order.
         project_names = list(dict.fromkeys(project_names))

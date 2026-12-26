@@ -8,6 +8,8 @@ from core.config import settings
 # Import our unified semantic search function.
 from services.search_service import search_documents
 
+from services.memory_service import search_memories
+
 # ------------------------------------------
 # COMMON LOCAL LLM CONNECTION
 # ------------------------------------------
@@ -18,19 +20,19 @@ def generate_local_response(prompt):
     """
 
     response = requests.post(
-    f"{settings.ollama_base_url.rstrip('/')}/api/chat",
-    json={
-        "model": settings.ollama_model,
-        "messages": [
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ],
-        "stream": False,
-    },
-    timeout=settings.answer_timeout,
-)
+        f"{settings.ollama_base_url.rstrip('/')}/api/chat",
+        json={
+            "model": settings.ollama_model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            "stream": False,
+        },
+        timeout=settings.answer_timeout,
+    )
 
     # Raise an error if Ollama returns an unsuccessful response.
     response.raise_for_status()
@@ -48,12 +50,47 @@ def generate_answer(
     document_id=None,
     conversation_history=None
 ):
-    # Step 1: Retrieve relevant information from ChromaDB.
-    search_results = search_documents(
+    
+    # Step 1: Retrieve document knowledge separately.
+    document_results = search_documents(
         question,
         results_count=10,
-        document_id=document_id
+        document_id=document_id,
+        include_memories=False
     )
+
+    # Step 2: Retrieve personal and project memories separately.
+    memory_results = []
+
+    if not document_id:
+        memory_results = search_memories(
+            query=question,
+            results_count=10,
+            relevance_threshold=1.6
+        )
+
+    # Step 3: Convert memory results into the existing result format.
+    formatted_memory_results = [
+        {
+            "id": memory["memory_id"],
+            "document": memory["content"],
+            "metadata": {
+                "memory_type": memory["memory_type"],
+                "category": memory["category"],
+                "project_name": memory["project_name"],
+                "source": memory["source"],
+                "evidence_level": memory["evidence_level"]
+            },
+            "distance": memory["distance"],
+            "source_type": "memory"
+        }
+        for memory in memory_results
+    ]
+
+    # Step 4: Combine and rank retrieved information.
+    search_results = document_results + formatted_memory_results
+    search_results.sort(key=lambda result: result["distance"])
+
 
     # Step 2: Prepare conversation history.
     if conversation_history is None:
@@ -292,7 +329,7 @@ def generate_agent_answer(
 
     memory_context = "\n\n".join(memory_parts)
 
-        # Retrieve structured context prepared by the specialized agent.
+    # Retrieve structured context prepared by the specialized agent.
     career_context = context.get("career_context", "")
 
     # Use general instructions if the agent provides none.

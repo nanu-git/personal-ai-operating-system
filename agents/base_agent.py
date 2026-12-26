@@ -1,4 +1,5 @@
 
+from core.config import settings
 # Base class shared by all specialized AI agents.
 
 # Import the common memory interface.
@@ -14,7 +15,7 @@ class BaseAgent:
         memory_type=None,
         category=None,
         project_name=None,
-        relevance_threshold=1.25
+        relevance_threshold=settings.relevance_threshold
     ):
         # Store the agent's identity and purpose.
         self.name = name

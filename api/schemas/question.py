@@ -10,6 +10,13 @@ class QuestionRequest(BaseModel):
         description="Question to ask the personal AI assistant",
     )
 
+    conversation_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="Existing conversation ID",
+    )
+
     @field_validator("question")
     @classmethod
     def validate_question(cls, value: str) -> str:
@@ -20,8 +27,20 @@ class QuestionRequest(BaseModel):
 
         return value
 
+    @field_validator("conversation_id")
+    @classmethod
+    def validate_conversation_id(cls, value: str | None) -> str | None:
+        if value is not None:
+            value = value.strip()
+
+            if not value:
+                raise ValueError("Conversation ID cannot be empty.")
+
+        return value
+
 
 class QuestionResponse(BaseModel):
+    conversation_id: str
     question: str
     answer: str
     sources: list[dict]

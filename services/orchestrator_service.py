@@ -8,21 +8,17 @@ from mcp import Client
 # Import the specialized Career Agent.
 from agents.career_agent import career_agent
 
-# Import the shared conversation manager
-from services.conversation_service import conversation_manager
-
 # ------------------------------------------
 # 1. CONFIGURATION
 # ------------------------------------------
+from core.config import settings
 
-# Local Ollama API address
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Import the shared conversation manager
+from services.conversation_service import conversation_manager
 
-# Address of our running local MCP server
-MCP_URL = "http://127.0.0.1:8001/mcp"
-
-# Existing local Qwen model
-MODEL_NAME = "qwen3:4b-instruct-2507-q4_K_M"
+OLLAMA_URL = settings.ollama_url
+MCP_URL = settings.mcp_url
+MODEL_NAME = settings.ollama_model
 
 # ------------------------------------------
 # CAREER REQUEST DETECTION
@@ -51,10 +47,6 @@ def is_career_request(user_request):
         "career development",
         "career growth",
         "salary negotiation",
-        "datalens",
-        "sify project",
-        "kdah",
-        "tpa project",
         "python interview",
         "backend interview",
         "agentic ai career"
@@ -63,7 +55,10 @@ def is_career_request(user_request):
     # Normalize the request for case-insensitive matching.
     request = user_request.lower()
 
-    # Return True if a career-related phrase is present.
+    # Project names are personal config (PAIOS_PROJECT_KEYWORDS).
+    for keywords in settings.project_keywords.values():
+        career_keywords.extend(str(k).lower() for k in keywords)
+
     return any(keyword in request for keyword in career_keywords)
 
 # ------------------------------------------

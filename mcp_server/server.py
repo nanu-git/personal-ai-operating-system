@@ -5,9 +5,11 @@ import json
 from mcp.server import MCPServer
 
 # Import our existing ChromaDB document collection
-from database.chroma_db import document_collection
+from core.config import settings
 from services.answer_service import generate_answer
 from services.conversation_service import conversation_manager
+from services.document_service import delete_document as delete_document_service
+from services.document_service import list_documents as list_documents_service
 from services.memory_service import delete_memory as delete_memory_service
 from services.memory_service import get_memory as get_memory_service
 
@@ -44,69 +46,31 @@ mcp = MCPServer(
 
 @mcp.tool()
 def list_documents() -> str:
-    """
-    List uploaded PDF documents with their page and chunk counts.
-    """
-
-    result = document_collection.get(
-        include=["metadatas"]
-    )
-
-    metadatas = result.get("metadatas") or []
-
-    documents = {}
-
-    for metadata in metadatas:
-
-        if not metadata:
-            continue
-
-        document_id = metadata.get("document_id")
-
-        if not document_id:
-            continue
-
-        if document_id not in documents:
-            documents[document_id] = {
-                "document_id": document_id,
-                "file_name": metadata.get(
-                    "file_name", "Unknown"
-                ),
-                "pages": set(),
-                "chunk_count": 0
-            }
-
-        documents[document_id]["chunk_count"] += 1
-
-        page_number = metadata.get("page_number")
-
-        if page_number is not None:
-            documents[document_id]["pages"].add(
-                str(page_number)
-            )
-
-    document_list = []
-
-    for document in documents.values():
-
-        document_list.append({
-            "document_id": document["document_id"],
-            "file_name": document["file_name"],
-            "page_count": len(document["pages"]),
-            "chunk_count": document["chunk_count"]
-        })
-
-    document_list.sort(
-        key=lambda item: item["file_name"].lower()
-    )
-
+    """List uploaded PDF documents with their page and chunk counts."""
+    documents = list_documents_service()
     return json.dumps(
-        {
-            "total_documents": len(document_list),
-            "documents": document_list
-        },
-        indent=2
+        {"total_documents": len(documents), "documents": documents},
+        indent=2,
     )
+
+
+@mcp.tool()
+def delete_document(document_id: str, confirm: bool = False) -> str:
+    """Delete a document and its files. Requires confirm=true."""
+    if not confirm:
+        return json.dumps(
+            {"error": "Pass confirm=true to delete this document."})
+    try:
+        deleted = delete_document_service(document_id)
+    except ValueError as error:
+        return json.dumps({"error": str(error)})
+    if not deleted:
+        return json.dumps({"error": "Document not found."})
+    return json.dumps({
+        "success": True,
+        "document_id": document_id,
+        "message": "Document deleted successfully.",
+    }, ensure_ascii=False, indent=2)
 
 
 # ------------------------------------------
@@ -467,10 +431,13 @@ def update_memory(
 # ------------------------------------------
 
 @mcp.tool()
-def delete_memory(memory_id: str) -> str:
+def delete_memory(memory_id: str, confirm: bool = False) -> str:
     """
-    Delete a memory using its unique ID.
+    Delete a memory using its unique ID. Requires confirm=true.
     """
+    if not confirm:
+        return json.dumps(
+            {"error": "Pass confirm=true to delete this memory."})
 
     try:
         # Delete only the requested memory.
@@ -501,8 +468,8 @@ if __name__ == "__main__":
     # Start the MCP server using Streamable HTTP
     mcp.run(
         transport="streamable-http",
-        host="127.0.0.1",
-        port=8001,
+        host=settings.mcp_host,
+        port=settings.mcp_port,
         stateless_http=True,
         json_response=True
     )

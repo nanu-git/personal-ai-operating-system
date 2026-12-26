@@ -9,21 +9,22 @@ def parse(result):
 
 
 def test_list_documents(monkeypatch):
-    collection = Mock()
-    collection.get.return_value = {
-        "metadatas": [
-            {"document_id": "doc-1", "file_name": "policy.pdf", "page_number": 1},
-            {"document_id": "doc-1", "file_name": "policy.pdf", "page_number": 2},
-            {"document_id": "doc-1", "file_name": "policy.pdf", "page_number": 2},
-        ]
-    }
-    monkeypatch.setattr(server, "document_collection", collection)
-
+    monkeypatch.setattr(
+        server, "list_documents_service",
+        Mock(return_value=[{
+            "document_id": "doc-1", "file_name": "policy.pdf",
+            "page_count": 2, "chunk_count": 3,
+        }]),
+    )
     result = parse(server.list_documents())
-
     assert result["total_documents"] == 1
     assert result["documents"][0]["page_count"] == 2
     assert result["documents"][0]["chunk_count"] == 3
+
+
+def test_delete_document_requires_confirmation():
+    result = parse(server.delete_document("doc-1"))
+    assert "confirm=true" in result["error"]
 
 
 def test_search_knowledge(monkeypatch):
@@ -225,7 +226,7 @@ def test_delete_memory(monkeypatch):
     delete = Mock(return_value=True)
     monkeypatch.setattr(server, "delete_memory_service", delete)
 
-    result = parse(server.delete_memory("m-1"))
+    result = parse(server.delete_memory("m-1", confirm=True))
 
     assert result["success"] is True
     assert result["memory_id"] == "m-1"
@@ -237,6 +238,6 @@ def test_delete_memory_not_found(monkeypatch):
         server, "delete_memory_service", Mock(return_value=False)
     )
 
-    result = parse(server.delete_memory("missing"))
+    result = parse(server.delete_memory("missing", confirm=True))
 
     assert result["error"] == "Memory not found."

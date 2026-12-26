@@ -1,17 +1,16 @@
-
 import chromadb
 
-# Create a persistent ChromaDB client
-chroma_client = chromadb.PersistentClient(
-    path="storage/chroma_db"
-)
+from core.config import settings
 
-# Create or open the personal memory collection
+settings.chroma_dir.mkdir(parents=True, exist_ok=True)
+
+# Absolute path from settings: independent of the working directory.
+chroma_client = chromadb.PersistentClient(path=str(settings.chroma_dir))
+
 memory_collection = chroma_client.get_or_create_collection(
     name="personal_memories"
 )
 
-# Create or open the document chunks collection
 document_collection = chroma_client.get_or_create_collection(
     name="document_chunks"
 )

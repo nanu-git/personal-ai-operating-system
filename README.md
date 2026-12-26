@@ -153,7 +153,12 @@ PAIOS follows a local-first development approach.
 - The project uses a locally running Ollama model.
 - Personal information is intended to remain under the user's control.
 
-Review configurations and connected services before using sensitive information.
+Configuration lives in `core/config.py` and `.env` (see `.env.example`):
+model/URLs, storage, chunking, relevance threshold, optional
+`PAIOS_API_KEY`, and your own project names via
+`PAIOS_PROJECT_ALIASES` / `PAIOS_PROJECT_KEYWORDS` (JSON) — personal
+project names are deliberately not hardcoded. Manual/live check
+scripts are in `scripts/manual/`; automated tests are in `tests/`.
 
 ## Roadmap
 
@@ -163,11 +168,13 @@ Review configurations and connected services before using sensitive information.
 - [x] Conversation persistence
 - [x] Initial agent architecture
 - [x] MCP integration foundation
-- [ ] Improve retrieval evaluation and answer grounding
+- [x] Retrieval evaluation script (`python -m evaluation.run_eval`) and hybrid search
+- [ ] Further answer-grounding evaluation
 - [ ] Expand specialized agents
 - [ ] Add workflow automation
 - [ ] Build a React and TypeScript dashboard
-- [ ] Improve testing and deployment
+- [x] Automated tests (`pip install -r requirements-dev.txt && pytest`)
+- [ ] Deployment
 
 ## Learning Goals
 

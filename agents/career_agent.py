@@ -2,6 +2,7 @@
 # Specialized agent for career-related requests.
 
 from agents.base_agent import BaseAgent
+from core.config import settings
 
 # Import the shared local LLM service.
 from services.answer_service import generate_agent_answer
@@ -22,26 +23,14 @@ class CareerAgent(BaseAgent):
             ),
             memory_type=None,
             category=None,
-            relevance_threshold=1.25
+            relevance_threshold=settings.relevance_threshold
         )
 
-        # Map project keywords to their canonical memory project names.
+        # Project names/keywords are personal config
+        # (PAIOS_PROJECT_KEYWORDS), not hardcoded in public code.
         self.project_keywords = {
-            "SIFY Invoice Automation": [
-                "sify",
-                "sify project",
-                "invoice automation"
-            ],
-            "DataLens AI": [
-                "datalens",
-                "data lens"
-            ],
-            "KDAH Healthcare Claims TPA Automation": [
-                "kdah",
-                "tpa",
-                "tpa document extractor",
-                "healthcare claims"
-            ]
+            project: [str(k).lower() for k in keywords]
+            for project, keywords in settings.project_keywords.items()
         }
 
     def detect_project(self, user_request):
@@ -132,10 +121,8 @@ class CareerAgent(BaseAgent):
         sections = {
             "EMPLOYMENT HISTORY": [],
             "GENERAL TECHNICAL SKILLS": [],
-            "SIFY Invoice Automation": [],
-            "DataLens AI": [],
-            "KDAH Healthcare Claims TPA Automation": [],
-            "OTHER CAREER INFORMATION": []
+            **{project: [] for project in self.project_keywords},
+            "OTHER CAREER INFORMATION": [],
         }
 
         for memory in memories:
@@ -322,8 +309,8 @@ class CareerAgent(BaseAgent):
                retrieved for that project.
             2. For general career questions, use relevant personal,
                employment, skills and project memories.
-            3. Keep SIFY, DataLens and KDAH contributions separate.
-            4. KDAH and TPA Document Extractor refer to the same project.
+            3. Keep each project's contributions separate.
+            4. Aliases of a project refer to that same project.
             5. Do not attribute one project's technologies or work
                to another project.
             6. Do not assume the user personally implemented every

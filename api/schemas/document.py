@@ -8,3 +8,4 @@ class DocumentUploadResponse(BaseModel):
     file_name: str
     page_count: int = Field(ge=0)
     chunk_count: int = Field(ge=0)
+    duplicate: bool = False

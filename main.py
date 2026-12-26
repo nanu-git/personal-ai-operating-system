@@ -1,146 +1,98 @@
+"""Command-line entry point.
 
-import requests
-import chromadb
-import uuid
+Uses the same services as the API and MCP server (orchestrator,
+memory_service, document_service) instead of talking to ChromaDB
+directly, so memories always carry metadata and chat keeps history.
 
-# Import the document processing function
-from services.document_service import process_document
-# Import the unified answer service
-from services.answer_service import generate_answer
+Requires Ollama and the MCP server running for chat:
+    python -m mcp_server.server   # terminal 1
+    python main.py                # terminal 2
+"""
 
-# ----------------------------------
-# 1. Connect to Qwen3 through Ollama
-# ----------------------------------
+import asyncio
+import json
 
-# Local Ollama API address
-url = "http://localhost:11434/api/chat"
+from services.document_service import list_documents, process_document
+from services.memory_service import save_memory
+from services.orchestrator_service import handle_request
 
-#
-# ----------------------------------
-# 2. Connect to ChromaDB
-# ----------------------------------
 
-# Create a persistent ChromaDB client
-chroma_client = chromadb.PersistentClient(
-    path="storage/chroma_db"
-)
+def main():
+    print("\n===== PERSONAL AI OPERATING SYSTEM =====")
+    while True:
+        print("\n1. Chat (documents, memories, Career Agent)")
+        print("2. Save a memory")
+        print("3. Upload and process a PDF")
+        print("4. List documents")
+        print("5. Exit")
+        choice = input("Choose an option (1/2/3/4/5): ").strip()
 
-# Create or open our personal memory collection
-memory_collection = chroma_client.get_or_create_collection(
-    name="personal_memories"
-)
+        if choice == "1":
+            message = input("You: ").strip()
+            if not message:
+                continue
+            try:
+                result = asyncio.run(handle_request(message))
+            except Exception as error:
+                print(f"Chat failed (is Ollama + MCP running?): {error}")
+                continue
+            try:
+                parsed = json.loads(result["result"])
+                print("\nAI:", parsed.get("answer", parsed))
+                for source in parsed.get("sources", []):
+                    print("Source:", source)
+            except (ValueError, TypeError, AttributeError):
+                print("\nAI:", result["result"])
 
-# Create or open a separate collection for PDF document content
-document_collection = chroma_client.get_or_create_collection(
-    name="document_chunks"
-)
+        elif choice == "2":
+            content = input("Tell me something to remember: ").strip()
+            if not content:
+                continue
+            category = input("Category [general]: ").strip() or "general"
+            saved = save_memory(content, category=category, source="cli")
+            print(f"Saved. Memory ID: {saved['memory_id']}")
 
-# ----------------------------------
-# 3. Start the continuous assistant
-# ----------------------------------
-
-# Keep the assistant running until the user chooses to exit
-while True:
-
-    # Display the available options
-    print("\n===== PERSONAL AI MEMORY ASSISTANT =====")
-    print("1. Save a memory")
-    print("2. Ask a question")
-    print("3. Upload and process a PDF")
-    print("4. Exit")
-
-    # Ask the user to select an option
-    choice = input("Choose an option (1/2/3/4): ")
-
-    # ----------------------------------
-    # OPTION 1: SAVE A MEMORY
-    # ----------------------------------
-
-    if choice == "1":
-
-        # Ask the user what they want the assistant to remember
-        user_memory = input("Tell me something to remember: ")
-
-        # Generate a unique ID for this memory
-        memory_id = str(uuid.uuid4())
-
-        # Save the memory in ChromaDB
-        memory_collection.add(
-            ids=[memory_id],
-            documents=[user_memory]
-        )
-
-        # Confirm that the memory was saved
-        print("Your memory has been saved successfully!")
-
-        # ----------------------------------
-    # OPTION 2: ASK A QUESTION
-    # ----------------------------------
-
-    elif choice == "2":
-
-        # Ask the user a question about any stored information
-        user_question = input("Ask me anything: ")
-
-        # Search both personal memories and uploaded documents
-        result = generate_answer(user_question)
-
-        # Display the generated answer
-        print("\nAI Assistant:", result["answer"])
-
-        # Display the sources used to generate the answer
-        print("\n===== SOURCES =====")
-
-        for source in result["sources"]:
-
-            # Display PDF filename and page number
-            if source["source_type"] == "document":
+        elif choice == "3":
+            file_path = input("Enter the PDF file path: ").strip()
+            try:
+                document_data = process_document(file_path)
+            except FileNotFoundError:
+                print("File not found.")
+                continue
+            if not document_data:
+                print("No extractable text found in this PDF.")
+            elif document_data.get("duplicate"):
                 print(
-                    f"PDF: {source['file_name']} | "
-                    f"Page: {source['page_number']}"
+                    "Already uploaded as document "
+                    f"{document_data['document_id']} "
+                    f"({document_data['file_name']})."
+                )
+            else:
+                print(
+                    f"Processed {document_data['file_name']}: "
+                    f"{document_data['page_count']} pages, "
+                    f"{document_data['chunk_count']} chunks. "
+                    f"ID: {document_data['document_id']}"
                 )
 
-            # Display personal memory source
-            elif source["source_type"] == "memory":
-                print("Source: Personal memory")
+        elif choice == "4":
+            documents = list_documents()
+            if not documents:
+                print("No documents uploaded yet.")
+            for doc in documents:
+                print(
+                    f"- {doc['file_name']} "
+                    f"({doc['page_count']} pages, "
+                    f"{doc['chunk_count']} chunks) "
+                    f"[{doc['document_id']}]"
+                )
 
-
-       # ----------------------------------
-    # OPTION 3: UPLOAD AND PROCESS PDF
-    # ----------------------------------
-
-    elif choice == "3":
-
-        # Ask the user for the PDF file location
-        file_path = input("Enter the PDF file path: ")
-
-        # Process the selected PDF
-        document_data = process_document(file_path)
-
-        # Check whether processing was successful
-        if document_data:
-            print("\nPDF processed successfully!")
-            print("Document ID:", document_data["document_id"])
-            print("File name:", document_data["file_name"])
-            print("Number of pages:", len(document_data["pages"]))
+        elif choice == "5":
+            print("Bye!")
+            break
         else:
-            print("PDF processing failed.")
+            print("Invalid choice. Please select 1-5.")
 
-        # ----------------------------------
-    # OPTION 4: EXIT
-    # ----------------------------------
 
-    elif choice == "4":
-
-        # Stop the continuous loop
-        print("Thank you for using your Personal AI Memory Assistant!")
-        break
-
-    # ----------------------------------
-    # HANDLE INVALID OPTIONS
-    # ----------------------------------
-
-    else:
-
-        # Handle invalid menu choices
-        print("Invalid choice. Please select 1, 2, 3, or 4.")
+if __name__ == "__main__":
+    main()

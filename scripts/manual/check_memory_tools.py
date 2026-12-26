@@ -17,7 +17,7 @@ def parse_response(result):
 async def main():
 
     # Connect to the running local MCP server.
-    async with Client("http://127.0.0.1:8001/mcp") as client:
+    async with Client(__import__("core.config", fromlist=["settings"]).settings.mcp_url) as client:
 
         memory_id = None
 

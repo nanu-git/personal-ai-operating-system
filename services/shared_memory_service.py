@@ -1,4 +1,5 @@
 
+from core.config import settings
 # Common memory interface used by all specialized agents.
 
 # Reuse the existing memory and knowledge services.
@@ -33,7 +34,7 @@ def search_memory(
     memory_type=None,
     category=None,
     project_name=None,
-    relevance_threshold=1.25
+    relevance_threshold=settings.relevance_threshold
 ):
     """Search memories using semantic similarity and metadata filters."""
 

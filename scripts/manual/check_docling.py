@@ -2,7 +2,8 @@
 from docling.document_converter import DocumentConverter
 
 # Path to the Group Health Insurance Policy PDF
-pdf_path = "storage/original_files/232f3678-1443-4dc8-a7aa-e8e9b0a6b162_GROUP_HEALTH_INSURANCE_Policy_Wording_KEN_505f0ad0e0.pdf"
+import os, sys
+pdf_path = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PAIOS_SAMPLE_PDF", "sample.pdf")
 
 # Initialize Docling
 converter = DocumentConverter()
@@ -16,7 +17,7 @@ result = converter.convert(pdf_path)
 markdown_text = result.document.export_to_markdown()
 
 # Save the complete extracted content to a Markdown file
-output_path = "storage/processed/docling_policy_output.md"
+output_path = "storage/processed/docling_output.md"
 
 with open(output_path, "w", encoding="utf-8") as file:
     file.write(markdown_text)

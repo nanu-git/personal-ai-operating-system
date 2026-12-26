@@ -7,14 +7,14 @@ from pathlib import Path
 # ------------------------------------------
 # CONVERSATION MEMORY SERVICE
 # ------------------------------------------
-
 # Keep the database inside the existing storage directory
-BASE_DIR = Path(__file__).resolve().parent.parent
-STORAGE_DIR = BASE_DIR / "storage"
+from core.config import settings
+
+STORAGE_DIR = settings.storage_dir
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 # Use the existing database so previous conversations are preserved
-DATABASE_PATH = STORAGE_DIR / "conversations.db"
+DATABASE_PATH = settings.conversations_db
 
 # Maximum lengths for automatically generated and manually entered titles
 AUTO_TITLE_MAX_LENGTH = 60
@@ -23,9 +23,10 @@ MANUAL_TITLE_MAX_LENGTH = 100
 
 class ConversationManager:
 
-    def __init__(self):
-        # Create tables and safely migrate older database versions
-        self.initialize_database()
+    def __init__(self, database_path=DATABASE_PATH):
+     self.database_path = Path(database_path)
+     self.database_path.parent.mkdir(parents=True, exist_ok=True)
+     self.initialize_database()
 
     def get_current_time(self):
         # Store timestamps consistently in UTC
@@ -34,7 +35,7 @@ class ConversationManager:
     @contextmanager
     def get_connection(self):
         # Open a new SQLite connection for this operation
-        connection = sqlite3.connect(DATABASE_PATH)
+        connection = sqlite3.connect(self.database_path)
 
         # Allow database rows to be accessed using column names
         connection.row_factory = sqlite3.Row

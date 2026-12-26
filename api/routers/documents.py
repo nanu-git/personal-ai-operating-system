@@ -3,16 +3,20 @@ import logging
 import os
 import tempfile
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from api.dependencies import get_document_service
 from api.rate_limiter import upload_rate_limiter
 from api.schemas.document import DocumentUploadResponse
+from api.security import require_api_key
 from core.config import settings
+from services.document_service import delete_document as delete_document_service
+from services.document_service import list_documents as list_documents_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/documents", tags=["Documents"])
+router = APIRouter(prefix="/documents", tags=["Documents"],
+                   dependencies=[Depends(require_api_key)])
 
 PDF_SIGNATURE = b"%PDF-"
 PDF_HEADER_CHECK_SIZE = 1024
@@ -45,11 +49,9 @@ def upload_document(
         pdf_header = bytearray()
         total_size = 0
 
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=".pdf",
-        ) as temp_file:
-            temp_path = temp_file.name
+        temp_dir = tempfile.mkdtemp(prefix="paios-upload-")
+        temp_path = os.path.join(temp_dir, os.path.basename(filename))
+        with open(temp_path, "wb") as temp_file:
 
             while chunk := file.file.read(UPLOAD_CHUNK_SIZE):
                 total_size += len(chunk)
@@ -93,12 +95,19 @@ def upload_document(
                 detail="Could not extract text from this PDF.",
             )
 
+        duplicate = bool(document_data.get("duplicate"))
         return DocumentUploadResponse(
-            message="PDF uploaded and processed successfully!",
+            message=(
+                "This PDF was already uploaded; returning the existing "
+                "document." if duplicate
+                else "PDF uploaded and processed successfully!"
+            ),
             document_id=document_data["document_id"],
             file_name=document_data["file_name"],
-            page_count=len(document_data["pages"]),
+            page_count=document_data.get(
+                "page_count", len(document_data.get("pages", []))),
             chunk_count=document_data["chunk_count"],
+            duplicate=duplicate,
         )
 
     except HTTPException:
@@ -115,7 +124,29 @@ def upload_document(
         try:
             if temp_path and os.path.exists(temp_path):
                 os.remove(temp_path)
+                os.rmdir(os.path.dirname(temp_path))
         except OSError:
             logger.exception("Failed to remove temporary upload file")
         finally:
             file.file.close()
+
+
+@router.get("")
+def get_documents():
+    documents = list_documents_service()
+    return {"total_documents": len(documents), "documents": documents}
+
+
+@router.delete("/{document_id}")
+def remove_document(document_id: str, confirm: bool = Query(default=False)):
+    if not confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Pass ?confirm=true to delete this document.")
+    try:
+        deleted = delete_document_service(document_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return {"success": True, "document_id": document_id}

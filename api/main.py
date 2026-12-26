@@ -10,7 +10,7 @@ from api.exceptions import (
     validation_exception_handler,
 )
 from api.middleware import RequestLoggingMiddleware
-from api.routers import documents, health, questions
+from api.routers import auth, chat, documents, health, memories, questions
 from api.schemas.document import DocumentUploadResponse
 from api.schemas.question import QuestionResponse
 from core.config import settings
@@ -47,6 +47,9 @@ app.add_exception_handler(
 app.include_router(documents.router, prefix="/api/v1")
 app.include_router(questions.router, prefix="/api/v1")
 app.include_router(health.router, prefix="/health")
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(chat.router, prefix="/api/v1")
+app.include_router(memories.router, prefix="/api/v1")
 
 # Backward-compatible endpoints
 app.add_api_route(

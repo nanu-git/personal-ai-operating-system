@@ -7,7 +7,7 @@ from mcp import Client
 async def main():
 
     # Connect to our local MCP server
-    async with Client("http://127.0.0.1:8001/mcp") as client:
+    async with Client(__import__("core.config", fromlist=["settings"]).settings.mcp_url) as client:
 
         # TEST 1: Display all registered MCP tools
         print("\n===== AVAILABLE MCP TOOLS =====")
